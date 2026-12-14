@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lokasi GPS masjid</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#f2f5f4;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+main{max-width:480px;margin:auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:20px;margin:4px 0 0;color:#5eead4}
+.sub{font-size:13px;color:#8fbfab;margin:0}
+.step{border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;border:1px solid}
+.s1{background:linear-gradient(170deg,#0c4a44,#0a1f1d);border-color:#2dd4bf}
+.s2{background:linear-gradient(170deg,#1e3a8a,#0b1533);border-color:#3b82f6}
+.no{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fde047;color:#000;font-weight:800;margin-right:8px}
+.step b.t{font-size:17px;display:flex;align-items:center}
+.step p{margin:0;font-size:14px;color:#dbeafe}
+button,a.btn{font:inherit;font-size:17px;font-weight:700;min-height:54px;border-radius:14px;border:0;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer;width:100%}
+#ambil{background:linear-gradient(135deg,#f59e0b,#d97706);color:#1c1100}
+#kirim{background:linear-gradient(135deg,#16a34a,#0d9488)}
+#kirim[aria-disabled=true]{opacity:.4;pointer-events:none}
+.hasil{background:#000;border:1px solid #2dd4bf;border-radius:12px;padding:10px 12px;font-size:15px;font-variant-numeric:tabular-nums}
+.hasil b{color:#fde047}
+.err{color:#fca5a5;font-size:14px;margin:0}
+.kecil{font-size:12px;color:#8aa39b;text-align:center;margin:6px 0 0}
+a.alt{color:#93c5fd;font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Lokasi GPS masjid</h1>
+    <p class="sub">Untuk box Murotal Tarhim · ambil koordinat lalu kirim ke box</p>
+  </div>
+
+  <section class="step s1">
+    <b class="t"><span class="no">1</span>Ambil lokasi</b>
+    <p>Pastikan HP <b>tidak</b> tersambung ke WiFi MUROTAL dan <b>data seluler menyala</b>. Berdirilah di dalam atau di halaman masjid.</p>
+    <button id="ambil">Ambil lokasi GPS</button>
+    <div class="hasil" id="hasil" hidden></div>
+    <p class="err" id="err" hidden></p>
+  </section>
+
+  <section class="step s2">
+    <b class="t"><span class="no">2</span>Kirim ke box</b>
+    <p>Sambungkan HP ke <b>WiFi MUROTAL-…</b>. Bila muncul "WiFi tidak ada internet", pilih <b>Tetap sambungkan</b>. Lalu kembali ke halaman ini dan tekan tombol di bawah.</p>
+    <a class="btn" id="kirim" aria-disabled="true" href="#">Kirim ke box</a>
+    <a class="alt" id="kirim2" href="#" hidden>Tidak terbuka? Coba lewat murotal.local</a>
+  </section>
+
+  <p class="kecil">Murotal Tarhim · Virzya Digital</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const BOX='http://192.168.4.1/',BOX2='http://murotal.local/';
+/* Koordinat disimpan di HP, supaya tetap ada setelah HP pindah jaringan */
+function simpan(k){try{localStorage.setItem('gps-masjid',JSON.stringify(k))}catch(e){}}
+function muat(){try{return JSON.parse(localStorage.getItem('gps-masjid'))}catch(e){return null}}
+function tampil(k){
+  if(!k)return;
+  const q='lat='+k.lat.toFixed(6)+'&lon='+k.lon.toFixed(6)+(k.alt!=null?'&alt='+Math.round(k.alt):'');
+  $('hasil').hidden=false;
+  $('hasil').innerHTML='Latitude <b>'+k.lat.toFixed(6)+'</b><br>Longitude <b>'+k.lon.toFixed(6)+'</b><br><span style="font-size:13px;color:#8fbfab">Ketepatan ± '+Math.round(k.acc||0)+' m</span>';
+  $('kirim').href=BOX+'#koordinat?'+q;$('kirim').setAttribute('aria-disabled','false');
+  $('kirim2').href=BOX2+'#koordinat?'+q;$('kirim2').hidden=false;
+}
+tampil(muat());
+$('ambil').onclick=()=>{
+  $('err').hidden=true;
+  if(!navigator.geolocation){$('err').textContent='Browser ini tidak mendukung GPS.';$('err').hidden=false;return}
+  $('ambil').textContent='Mencari lokasi…';
+  navigator.geolocation.getCurrentPosition(p=>{
+    const k={lat:p.coords.latitude,lon:p.coords.longitude,alt:p.coords.altitude,acc:p.coords.accuracy};
+    simpan(k);tampil(k);$('ambil').textContent='Ambil ulang lokasi';
+  },e=>{
+    $('ambil').textContent='Ambil lokasi GPS';
+    $('err').textContent=e.code===1?'Izin lokasi ditolak. Izinkan lokasi untuk halaman ini di pengaturan browser, lalu coba lagi.':
+      e.code===3?'Terlalu lama. Pastikan GPS HP menyala, lalu coba lagi.':'Lokasi tidak ditemukan. Nyalakan GPS HP dan data seluler, lalu coba lagi.';
+    $('err').hidden=false;
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+</script>
+</body>
+</html>
